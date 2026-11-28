@@ -10,7 +10,9 @@ export async function proxy(request: NextRequest) {
   if (PROTECTED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) && !marker) {
     const url = new URL('/connexion', request.url);
     url.searchParams.set('redirect', pathname);
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    redirect.headers.set('Cache-Control', 'private, no-store');
+    return redirect;
   }
 
   const res = NextResponse.next();

@@ -19,3 +19,10 @@ export function destinationAfterAuth(
   if (!redirect && guestCartLines > 0) return '/panier';
   return sanitizeRedirect(redirect);
 }
+
+/** Repart avec le cookie posé par completeAuthentication. Le cache de
+ * navigation Next peut encore contenir une redirection de la session anonyme.
+ */
+export function navigateAfterAuth(destination: string): void {
+  window.location.replace(sanitizeRedirect(destination));
+}

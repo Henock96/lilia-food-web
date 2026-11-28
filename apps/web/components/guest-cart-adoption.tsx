@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiClient, cartKeys, cartQueryOptions, type AuthCredential } from '@lilia/api-client';
@@ -48,6 +49,7 @@ function adopt(token: AuthCredential) {
 
 /** Relit le panier local et le verse dans le panier serveur dès que la session est prête. */
 export function GuestCartAdoption() {
+  const pathname = usePathname();
   const phase = useAuthStore((s) => s.phase);
   const lineCount = useGuestCartStore((s) => s.lines.length);
   const adoption = useGuestCartStore((s) => s.adoption);
@@ -64,6 +66,9 @@ export function GuestCartAdoption() {
   }, []);
 
   useEffect(() => {
+    // La navigation après authentification recharge le document. Attendre la
+    // destination évite d'interrompre un ajout de panier après son envoi.
+    if (pathname === '/connexion' || pathname === '/inscription') return;
     if (phase !== 'ready' || lineCount === 0 || adoption !== 'idle') return;
     const token = getBrowserSession().getCredential();
     if (!token) return;
@@ -78,7 +83,7 @@ export function GuestCartAdoption() {
       if (result.refused.length > 0) toast.error(`Plus disponible : ${result.refused.join(', ')}`);
       if (result.status === 'interrupted') toast.error('Votre panier n’a pas pu être repris.');
     });
-  }, [phase, lineCount, adoption, queryClient]);
+  }, [pathname, phase, lineCount, adoption, queryClient]);
 
   return null;
 }

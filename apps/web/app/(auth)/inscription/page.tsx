@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { AuthFormLayout } from '@/components/auth-form-layout';
 import { sanitizeRedirect } from '@/lib/sanitize-redirect';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,7 +16,7 @@ import { Eye, EyeOff, Mail, Lock, User, Phone, Camera, X, Gift } from 'lucide-re
 import { auth } from '@/lib/firebase';
 import { EMAIL_ALREADY_REGISTERED, googleAuthFailureMessage } from '@/lib/auth-errors';
 import { getBrowserSession, useAuthenticationGuard } from '@/lib/auth-session';
-import { destinationAfterAuth } from '@/lib/post-auth-destination';
+import { destinationAfterAuth, navigateAfterAuth } from '@/lib/post-auth-destination';
 import { readGuestCart } from '@/lib/guest-cart';
 import { apiClient, type AuthCredential } from '@lilia/api-client';
 import { uploadToCloudinary } from '@/components/auth-provider';
@@ -28,19 +28,6 @@ async function updateDbProfile(token: AuthCredential, imageUrl: string): Promise
     token,
     body: JSON.stringify({ imageUrl }),
   });
-}
-
-/**
- * Un visiteur qui crée son compte avec un panier revient sur `/panier`, comme
- * à la connexion. Lu avant l'authentification, qui vide le panier invité, et
- * dans `window.location` : `useSearchParams` imposerait une frontière
- * `Suspense` à toute la page pour une valeur lue une seule fois.
- */
-function destinationAfterSignup(): string {
-  return destinationAfterAuth(
-    new URLSearchParams(window.location.search).get('redirect'),
-    readGuestCart().length,
-  );
 }
 
 type Step = 'idle' | 'account' | 'sync' | 'photo' | 'done';
@@ -55,7 +42,6 @@ const STEP_LABELS: Record<Step, string | null> = {
 
 export default function InscriptionPage() {
   const authenticationCurrent = useAuthenticationGuard();
-  const router = useRouter();
   const redirect = useSearchParams().get('redirect');
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -99,7 +85,7 @@ export default function InscriptionPage() {
     }
 
     setLoading(true);
-    const destination = destinationAfterSignup();
+    const destination = destinationAfterAuth(redirect, readGuestCart().length);
     let ticket: number | undefined;
     try {
       ticket = await getBrowserSession().beginAuthentication();
@@ -148,7 +134,7 @@ export default function InscriptionPage() {
       // ── Étape 4 : redirection (toujours atteinte) ─────────────────────────
       setStep('done');
       toast.success('Compte créé avec succès ! Bienvenue 🎉');
-      router.push(destination);
+      navigateAfterAuth(destination);
     } catch (err: unknown) {
       if (ticket !== undefined && !authenticationCurrent(ticket)) return;
       const code = (err as { code?: string }).code;
@@ -172,7 +158,7 @@ export default function InscriptionPage() {
 
   async function handleGoogle() {
     setGoogleLoading(true);
-    const destination = destinationAfterSignup();
+    const destination = destinationAfterAuth(redirect, readGuestCart().length);
     let ticket: number | undefined;
     try {
       ticket = await getBrowserSession().beginAuthentication();
@@ -197,7 +183,7 @@ export default function InscriptionPage() {
       if (!authenticationCurrent(ticket, cred.user)) return;
 
       toast.success('Bienvenue sur Lilia Food 🎉');
-      router.push(destination);
+      navigateAfterAuth(destination);
     } catch (err: unknown) {
       if (ticket !== undefined && !authenticationCurrent(ticket)) return;
       const message = googleAuthFailureMessage(err, 'Inscription Google échouée');

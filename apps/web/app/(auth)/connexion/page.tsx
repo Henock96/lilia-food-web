@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react';
 import { AuthFormLayout } from '@/components/auth-form-layout';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
@@ -15,7 +15,7 @@ import { auth } from '@/lib/firebase';
 import { googleAuthFailureMessage } from '@/lib/auth-errors';
 import { getBrowserSession, useAuthenticationGuard, useSessionGuard } from '@/lib/auth-session';
 import { sanitizeRedirect } from '@/lib/sanitize-redirect';
-import { destinationAfterAuth } from '@/lib/post-auth-destination';
+import { destinationAfterAuth, navigateAfterAuth } from '@/lib/post-auth-destination';
 import { readGuestCart } from '@/lib/guest-cart';
 import { useDialogFocus } from '@/lib/dialog-focus';
 import { toast } from 'sonner';
@@ -23,7 +23,6 @@ import { toast } from 'sonner';
 function ConnexionForm() {
   const authenticationCurrent = useAuthenticationGuard();
   const sessionCurrent = useSessionGuard();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect');
 
@@ -50,7 +49,7 @@ function ConnexionForm() {
       await getBrowserSession().completeAuthentication(ticket, cred.user);
       if (!authenticationCurrent(ticket, cred.user)) return;
       toast.success('Connexion réussie !');
-      router.push(destination);
+      navigateAfterAuth(destination);
     } catch (err: unknown) {
       if (ticket !== undefined && !authenticationCurrent(ticket)) return;
       const code = (err as { code?: string }).code;
@@ -81,7 +80,7 @@ function ConnexionForm() {
       await getBrowserSession().completeAuthentication(ticket, cred.user);
       if (!authenticationCurrent(ticket, cred.user)) return;
       toast.success('Connexion réussie !');
-      router.push(destination);
+      navigateAfterAuth(destination);
     } catch (err: unknown) {
       if (ticket !== undefined && !authenticationCurrent(ticket)) return;
       const message = googleAuthFailureMessage(err, 'Connexion Google échouée');

@@ -14,6 +14,7 @@ describe('proxy : témoin de session', () => {
   it.each(['/panier', '/favoris'])('page protégée sans témoin (%s) : vers la connexion, avec la destination', async (path) => {
     const res = await visit(path);
     expect(res.status).toBe(307);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(res.headers.get('location')).toBe(`https://www.liliafood.com/connexion?redirect=${encodeURIComponent(path)}`);
   });
 
