@@ -124,7 +124,7 @@ function MenuCard({
             alt={menu.nom}
             fill
             sizes="96px"
-            className={`object-cover ${isOutOfStock ? 'opacity-60' : ''}`}
+            className={`object-contain object-center p-0.5 ${isOutOfStock ? 'opacity-60' : ''}`}
           />
         </div>
       )}

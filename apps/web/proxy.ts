@@ -1,13 +1,13 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SESSION_COOKIE_VALUE, sessionCookieOptions } from '@/lib/session-cookie';
 
-const PROTECTED_PATHS = ['/panier', '/commandes', '/profil', '/demandes'];
+const PROTECTED_PATHS = ['/panier', '/commandes', '/profil', '/demandes', '/favoris'];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const marker = request.cookies.get(SESSION_COOKIE)?.value;
 
-  if (PROTECTED_PATHS.some((p) => pathname.startsWith(p)) && !marker) {
+  if (PROTECTED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) && !marker) {
     const url = new URL('/connexion', request.url);
     url.searchParams.set('redirect', pathname);
     return NextResponse.redirect(url);

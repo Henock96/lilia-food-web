@@ -204,6 +204,7 @@ export interface CatalogueParams {
   q: string;
   vendorType: VendorType | null;
   openOnly: boolean;
+  sort?: 'nom';
   page: number;
 }
 
@@ -221,6 +222,7 @@ export function parseCatalogueParams(sp: Record<string, SearchParamValue>): Cata
     vendorType:
       rawType && (VENDOR_TYPE_ORDER as string[]).includes(rawType) ? (rawType as VendorType) : null,
     openOnly: first(sp.ouvert) === '1',
+    ...(first(sp.tri) === 'nom' ? { sort: 'nom' as const } : {}),
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -239,6 +241,7 @@ export function catalogueHref(current: CatalogueParams, change: Partial<Catalogu
   if (next.q) params.set('q', next.q);
   if (next.vendorType) params.set('vendorType', next.vendorType);
   if (next.openOnly) params.set('ouvert', '1');
+  if (next.sort) params.set('tri', next.sort);
   if (next.page > 1) params.set('page', String(next.page));
   const query = params.toString();
   return query ? `/restaurants?${query}` : '/restaurants';
