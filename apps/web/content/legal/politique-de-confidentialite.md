@@ -1,7 +1,7 @@
 # Politique de Confidentialité — Lilia Food
 
-> Document légal · Version 1.2 · Entrée en vigueur : 2026-11-05
-> Dernière mise à jour : 2026-11-05
+> Document légal · Version 1.3 · Entrée en vigueur : 2026-11-28
+> Dernière mise à jour : 2026-11-28
 > Société : **Lilia Food** (en cours d'immatriculation au RCCM Brazzaville)
 > Contact données personnelles : `contact@liliafood.com` · Support : `contact@liliafood.com`
 >
@@ -11,7 +11,7 @@
 
 ## Préambule
 
-Lilia Food est une plateforme de marketplace mettant en relation **clients**, **restaurants partenaires** et **livreurs indépendants** à Brazzaville (République du Congo), via les applications mobiles iOS/Android, le site web `lilia-food.cg` et le tableau de bord administrateur.
+Lilia Food est une plateforme de marketplace mettant en relation **clients**, **restaurants partenaires** et **livreurs indépendants** à Brazzaville (République du Congo), via les applications mobiles iOS/Android, le site web `www.liliafood.com` et le tableau de bord administrateur.
 
 L'inscription, la connexion ou l'utilisation de la plateforme vaut acceptation **expresse et sans réserve** de la présente politique.
 
@@ -47,7 +47,7 @@ L'inscription, la connexion ou l'utilisation de la plateforme vaut acceptation *
 | Données de paiement | Méthode (MTN MoMo / Airtel Money), montant, référence transaction, statut. **Aucun identifiant bancaire complet n'est stocké.** | 10 ans (obligation fiscale Congo) |
 | Géolocalisation | Position GPS lors de la livraison (côté client et livreur), précision ~10m | 30 jours après livraison |
 | Données techniques | IP, modèle d'appareil, version OS, version app, identifiant FCM (push), crashs | 12 mois |
-| Cookies / SDK | Firebase Analytics, Firebase Crashlytics, identifiants publicitaires anonymes | 13 mois max |
+| Cookies / SDK | Site web : Google Analytics 4, **uniquement après votre accord** (voir § 10). Applications : Firebase Analytics, Firebase Crashlytics | 13 mois max |
 | Logs serveur | Requêtes API (sans corps), latences, erreurs | 90 jours |
 
 ### 2.3 Données spécifiques aux livreurs
@@ -95,11 +95,17 @@ L'inscription, la connexion ou l'utilisation de la plateforme vaut acceptation *
 
 | Prestataire | Rôle | Pays hébergement | Mesures |
 |---|---|---|---|
-| **Firebase (Google LLC)** | Authentification, push FCM, analytics, crash reporting | USA / UE | Clauses contractuelles types Google |
-| **Render** | Hébergement backend API + base PostgreSQL | USA (Oregon) | Chiffrement transit + au repos |
-| **Cloudinary** | Stockage images (photos produits, avis, profils) | USA / UE | URLs signées, transformations server-side |
-| **MTN MoMo / Airtel Money** | Traitement paiements mobile money | Congo | Conforme régulation locale |
-| **Mailtrap** | Emails transactionnels | UE | Conforme RGPD |
+| **Firebase (Google LLC)** | Authentification, push FCM, analytics et rapports de plantage des applications | USA / UE | Clauses contractuelles types Google |
+| **Google Analytics (Google LLC)** | Mesure d'audience du site web, **seulement après accord** | USA / UE | Adresse IP anonymisée, aucun paramètre identifiant |
+| **Render** | Hébergement du backend API | USA (Oregon) | Chiffrement en transit |
+| **Neon** | Base de données PostgreSQL | USA (Virginie) | Chiffrement en transit et au repos |
+| **Upstash** | Cache et limitation de débit (Redis) | Afrique du Sud | Chiffrement en transit |
+| **Cloudinary** | Stockage images (photos produits, avis, profils) | USA / UE | Dépôt réservé au backend authentifié |
+| **pawaPay** | Encaissement MTN Mobile Money et Airtel Money, versements | Hors Congo (prestataire) / Congo (opérateurs) | Montant fixé par le serveur, aucune donnée bancaire stockée par Lilia |
+| **MTN MoMo / Airtel Money** | Opérateurs Mobile Money | Congo | Conforme régulation locale |
+| **Resend** | Emails transactionnels | USA | Chiffrement en transit |
+| **Infobip** | SMS transactionnels | Hors Congo | Chiffrement en transit |
+| **Sentry (Functional Software)** | Suivi des erreurs du site et des applications | UE (Allemagne) | Identifiant interne du compte seulement, jamais l'e-mail |
 | **Google Maps Platform** | Géocodage, cartes | USA / UE | API key restreintes |
 | **Vercel** | Hébergement front web | USA / UE | CDN edge global |
 
@@ -135,9 +141,9 @@ Vous disposez à tout moment, et sans frais, des droits suivants :
 
 | Droit | Comment l'exercer |
 |---|---|
-| **Accès** — obtenir une copie de vos données | Email à `privacy@lilia-food.cg` |
+| **Accès** — obtenir une copie de vos données | Email à `contact@liliafood.com` |
 | **Rectification** — corriger des informations | Directement dans l'app (profil) ou par email |
-| **Effacement** — supprimer votre compte | Bouton "Supprimer mon compte" (Profil > Confidentialité) ou email |
+| **Effacement** — supprimer votre compte | Bouton "Supprimer mon compte" sur votre page Profil (site et application) ou email |
 | **Limitation** — restreindre l'usage | Email avec motif |
 | **Opposition** — refuser un traitement (notamment marketing) | Désinscription dans chaque email + paramètres app |
 | **Portabilité** — récupérer vos données dans un format lisible | Email, fournit JSON/CSV sous 30 jours |
@@ -166,7 +172,8 @@ Mesures techniques et organisationnelles :
 - **Cloisonnement rôles** : CLIENT, RESTAURATEUR, LIVREUR, ADMIN avec permissions strictes.
 - **Journalisation** : logs serveur 90 jours pour traçabilité forensic.
 - **Mises à jour de sécurité** : dépendances surveillées en continu, patchs appliqués sous 7 jours pour CVE critiques.
-- **Monitoring** : Sentry en cours de déploiement (cf. roadmap Q3 2026).
+- **Monitoring** : Sentry suit les erreurs du site et des applications ; il reçoit l'identifiant interne du compte, jamais l'adresse e-mail.
+- **Politique de sécurité du contenu** : le site n'autorise ses connexions et ses images que vers les services listés au § 4.2.
 
 ### En cas de violation de données
 
@@ -178,16 +185,16 @@ La plateforme s'adresse aux personnes de **18 ans révolus** ou aux mineurs acco
 
 ## 10. Cookies & traceurs
 
-Le site `lilia-food.cg` et les applications mobiles utilisent :
+Le site `www.liliafood.com` et les applications mobiles utilisent :
 
 | Catégorie | Outils | Désactivable ? |
 |---|---|---|
-| **Strictement nécessaires** | Session Firebase, panier, préférences | Non (fonctionnement de la plateforme) |
-| **Mesure d'audience** | Firebase Analytics (anonymisé) | Oui (paramètres app) |
-| **Crash et performance** | Firebase Crashlytics, Sentry | Oui (paramètres app) |
-| **Marketing** | Pixels Meta (à venir) | Oui (consentement requis) |
+| **Strictement nécessaires** | Session Firebase, panier, préférences, choix de consentement | Non (fonctionnement de la plateforme) |
+| **Mesure d'audience** | Site : Google Analytics 4 (adresse IP anonymisée). Applications : Firebase Analytics | Site : **refusée par défaut**, activée seulement si vous acceptez. Applications : paramètres app |
+| **Erreurs et performance** | Sentry (site et applications), Firebase Crashlytics (applications) | Non sur le site (aucun traceur publicitaire, identifiant interne seulement) ; paramètres app |
+| **Marketing** | Aucun aujourd'hui | Tout outil futur sera soumis à consentement |
 
-Un bandeau de consentement est affiché lors de la première visite web. L'utilisateur peut modifier ses choix à tout moment dans **Profil > Confidentialité**.
+Sur le site, un bandeau demande votre accord avant de charger tout outil de mesure d'audience ; le refuser ne limite aucune fonctionnalité. Votre choix est conservé 13 mois, puis redemandé. Vous pouvez le modifier à tout moment par le lien **« Gérer les cookies »** en bas de chaque page ; un retrait efface les cookies de mesure déjà déposés.
 
 ## 11. Modifications de la politique
 
@@ -217,4 +224,5 @@ Adresse postale (à publier au siège social définitif) : Lilia Food, Brazzavil
 |---|---|---|
 | 1.0 | 2026-05-19 | Version initiale (partie d'un document combiné avec les CGU) |
 | 1.1 | 2026-08-27 | Séparée des CGU en document autonome. Ajout de la référence légale à la Loi n° 29-2019 du 10 octobre 2019 (protection des données à caractère personnel, Congo) aux sections 1 et 7. |
+| 1.3 | 2026-11-28 | Domaine du site (`www.liliafood.com`) et adresse de contact corrigés. Sous-traitants mis à jour (Google Analytics, Neon, Upstash, pawaPay, Resend, Infobip, Sentry). Consentement à la mesure d'audience du site : bandeau, refus par défaut, « Gérer les cookies ». Emplacement réel de la suppression de compte. |
 | 1.2 | 2026-11-05 | Retrait des notes de travail internes publiées avec le document. |

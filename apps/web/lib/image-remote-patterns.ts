@@ -25,13 +25,23 @@ type RemotePatterns = NonNullable<NonNullable<NextConfig['images']>['remotePatte
  * publiques (vendeurs, produits, menus, bannières) étaient toutes sur
  * `res.cloudinary.com/dun9ev7pw/image/upload/`.
  *
- * ⚠️ Firebase Storage et les avatars Google restent autorisés par nom d'hôte
- * seul, donc pour tous les comptes : même défaut, pas encore traité.
+ * Firebase Storage était autorisé par nom d'hôte seul, donc pour **tous** les
+ * projets Firebase du monde : même défaut que Cloudinary (WSEC-13, audit du
+ * 28/11/2026). Il est désormais limité au bucket du projet Lilia
+ * (`/v0/b/<bucket>/o/**`), et retiré si le bucket n'est pas configuré.
+ *
+ * Les avatars Google (`lh3.googleusercontent.com`) restent ouverts par nom
+ * d'hôte : leur chemin ne désigne aucun compte, il n'y a rien à restreindre.
  */
-export function imageRemotePatterns(): RemotePatterns {
+export function imageRemotePatterns(
+  firebaseBucket: string | undefined = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+): RemotePatterns {
+  const bucket = firebaseBucket?.trim();
   return [
     { protocol: 'https', hostname: 'res.cloudinary.com', pathname: '/dun9ev7pw/image/upload/**' },
-    { protocol: 'https', hostname: 'firebasestorage.googleapis.com' },
+    ...(bucket && /^[a-z0-9._-]+$/i.test(bucket)
+      ? [{ protocol: 'https' as const, hostname: 'firebasestorage.googleapis.com', pathname: `/v0/b/${bucket}/o/**` }]
+      : []),
     // Avatars Google (sign-in Firebase Google provider).
     { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
   ];

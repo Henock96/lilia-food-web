@@ -223,7 +223,7 @@ Conformément au droit congolais, sont considérés comme cas de force majeure e
 
 ### 13.1 Procédure amiable
 
-Toute réclamation doit en premier lieu être adressée à **support@lilia-food.cg** avec description et pièces jointes. Lilia s'engage à répondre sous **5 jours ouvrés**.
+Toute réclamation doit en premier lieu être adressée à **contact@liliafood.com** avec description et pièces jointes. Lilia s'engage à répondre sous **5 jours ouvrés**.
 
 ### 13.2 Médiation
 

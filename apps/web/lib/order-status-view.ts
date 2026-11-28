@@ -47,6 +47,80 @@ export function readyAtLabel(estimatedReadyAt: string | null | undefined): strin
   return `Prête vers ${hhmm}`;
 }
 
+export type AcceptFirstDeadline =
+  | { kind: 'awaiting_vendor'; label: string }
+  | { kind: 'payment_window'; label: string }
+  | { kind: 'expired'; label: string };
+
+function clockLabel(at: Date): string {
+  return at.toLocaleTimeString('fr-FR', {
+    timeZone: BRAZZAVILLE_TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function remaining(at: Date, now: number): string {
+  const minutes = Math.max(1, Math.ceil((at.getTime() - now) / 60_000));
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
+function validDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+/**
+ * Échéances du parcours « accepter puis payer » (WFUN-01, audit du 28/11/2026).
+ *
+ * Le serveur posait `requestExpiresAt` (le vendeur doit répondre avant) et
+ * `paymentDueAt` (le client doit payer avant), mais le site n'en affichait
+ * aucune : le client ignorait qu'il n'avait que quelques minutes, et une fois
+ * le délai passé, l'écran invitait encore à payer jusqu'au passage du cron.
+ *
+ * `expired` : la fenêtre de paiement est close ; le serveur refusera le
+ * paiement (`PAYMENT_WINDOW_CLOSED`), la page ne doit plus le proposer.
+ */
+export function acceptFirstDeadline(
+  order: {
+    orderFlow?: string | null;
+    status: OrderStatus;
+    acceptedAt?: string | null;
+    paymentDueAt?: string | null;
+    requestExpiresAt?: string | null;
+  },
+  now: number = Date.now(),
+): AcceptFirstDeadline | null {
+  if (order.orderFlow !== 'ACCEPT_FIRST') return null;
+
+  if (order.status === 'DEMANDE_ENVOYEE') {
+    const until = validDate(order.requestExpiresAt);
+    if (!until || until.getTime() <= now) return null;
+    return {
+      kind: 'awaiting_vendor',
+      label: `Le restaurant a jusqu’à ${clockLabel(until)} pour répondre (encore ${remaining(until, now)}).`,
+    };
+  }
+
+  if (order.status === 'EN_ATTENTE' && order.acceptedAt) {
+    const until = validDate(order.paymentDueAt);
+    if (!until) return null;
+    if (until.getTime() <= now) {
+      return {
+        kind: 'expired',
+        label: 'Le délai de paiement est dépassé : la commande va être annulée. Vous pourrez la repasser.',
+      };
+    }
+    return {
+      kind: 'payment_window',
+      label: `Payez avant ${clockLabel(until)} (encore ${remaining(until, now)}), sinon la commande sera annulée.`,
+    };
+  }
+
+  return null;
+}
+
 const REJECTION_TEXT: Record<VendorRejectionReason, string> = {
   OUT_OF_STOCK: 'rupture de stock',
   TOO_BUSY: 'trop de commandes en cours',

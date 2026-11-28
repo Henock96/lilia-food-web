@@ -3,8 +3,8 @@ import { hasRemoteMatch } from 'next/dist/shared/lib/match-remote-pattern';
 import { imageRemotePatterns } from './image-remote-patterns';
 
 /** Ce que décide `/_next/image` : Next appelle cette même fonction. */
-function optimise(url: string): boolean {
-  return hasRemoteMatch([], imageRemotePatterns(), new URL(url));
+function optimise(url: string, bucket = 'lilia-app.appspot.com'): boolean {
+  return hasRemoteMatch([], imageRemotePatterns(bucket), new URL(url));
 }
 
 const LILIA = 'https://res.cloudinary.com/dun9ev7pw/image/upload';
@@ -43,8 +43,17 @@ describe('imageRemotePatterns', () => {
     expect(optimise(`http://res.cloudinary.com/dun9ev7pw/image/upload/a.jpg`)).toBe(false);
   });
 
-  it('garde les avatars Google et Firebase Storage', () => {
+  it('garde les avatars Google et le bucket Firebase de Lilia', () => {
     expect(optimise('https://lh3.googleusercontent.com/a/ACg8ocK=s96-c')).toBe(true);
-    expect(optimise('https://firebasestorage.googleapis.com/v0/b/x/o/a.jpg')).toBe(true);
+    expect(optimise('https://firebasestorage.googleapis.com/v0/b/lilia-app.appspot.com/o/a.jpg')).toBe(true);
+  });
+
+  // WSEC-13 — l'hôte seul ouvrait l'optimiseur à tous les projets Firebase.
+  it('refuse le bucket Firebase d’un autre projet', () => {
+    expect(optimise('https://firebasestorage.googleapis.com/v0/b/autre-projet.appspot.com/o/a.jpg')).toBe(false);
+  });
+
+  it('retire Firebase Storage quand le bucket n’est pas configuré', () => {
+    expect(optimise('https://firebasestorage.googleapis.com/v0/b/x/o/a.jpg', '')).toBe(false);
   });
 });

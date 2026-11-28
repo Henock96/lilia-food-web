@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   TIMELINE_STATUSES,
+  acceptFirstDeadline,
   canClientCancel,
   cancellationNotice,
   readyAtLabel,
@@ -84,5 +85,39 @@ describe('canClientCancel', () => {
   it('serveur antérieur : seulement avant paiement', () => {
     expect(canClientCancel({ status: 'EN_ATTENTE' })).toBe(true);
     expect(canClientCancel({ status: 'PAYER' })).toBe(false);
+  });
+});
+
+/** WFUN-01 — les échéances du parcours « accepter puis payer » se lisent. */
+describe('acceptFirstDeadline', () => {
+  const now = Date.parse('2026-11-28T11:00:00Z'); // 12:00 à Brazzaville
+  const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
+
+  it('annonce le délai de réponse du vendeur', () => {
+    expect(acceptFirstDeadline({ orderFlow: 'ACCEPT_FIRST', status: 'DEMANDE_ENVOYEE', requestExpiresAt: at(5) }, now))
+      .toEqual({ kind: 'awaiting_vendor', label: 'Le restaurant a jusqu’à 12:05 pour répondre (encore 5 minutes).' });
+  });
+
+  it('annonce la fenêtre de paiement après acceptation', () => {
+    expect(acceptFirstDeadline({
+      orderFlow: 'ACCEPT_FIRST', status: 'EN_ATTENTE', acceptedAt: at(-1), paymentDueAt: at(10),
+    }, now)).toEqual({ kind: 'payment_window', label: 'Payez avant 12:10 (encore 10 minutes), sinon la commande sera annulée.' });
+  });
+
+  it('dit la fenêtre close sans attendre le cron', () => {
+    expect(acceptFirstDeadline({
+      orderFlow: 'ACCEPT_FIRST', status: 'EN_ATTENTE', acceptedAt: at(-20), paymentDueAt: at(-1),
+    }, now)?.kind).toBe('expired');
+  });
+
+  it('se tait hors ACCEPT_FIRST, sans échéance, ou avec une date illisible', () => {
+    expect(acceptFirstDeadline({ orderFlow: 'PAY_FIRST', status: 'EN_ATTENTE', paymentDueAt: at(5), acceptedAt: at(-1) }, now)).toBeNull();
+    expect(acceptFirstDeadline({ orderFlow: 'ACCEPT_FIRST', status: 'DEMANDE_ENVOYEE' }, now)).toBeNull();
+    expect(acceptFirstDeadline({ orderFlow: 'ACCEPT_FIRST', status: 'DEMANDE_ENVOYEE', requestExpiresAt: 'demain' }, now)).toBeNull();
+  });
+
+  it('ne compte jamais moins d’une minute restante', () => {
+    expect(acceptFirstDeadline({ orderFlow: 'ACCEPT_FIRST', status: 'DEMANDE_ENVOYEE', requestExpiresAt: at(0.2) }, now)?.label)
+      .toContain('encore 1 minute)');
   });
 });

@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import path from 'path';
-import { apiConnectSources, cspReporting } from './lib/csp-report';
+import { cspReporting } from './lib/csp-report';
+import { contentSecurityPolicy } from './lib/content-security-policy';
 import { imageRemotePatterns } from './lib/image-remote-patterns';
 import { legalRedirects } from './lib/legal-redirects';
 
@@ -30,11 +31,9 @@ const nextConfig: NextConfig = {
    * `frame-ancestors`, une page tierce peut l'encadrer et détourner les clics
    * sur la validation de commande.
    *
-   * La CSP est délibérément posée en **Report-Only**. Next injecte des scripts
-   * inline (bootstrap, flight data) et une CSP mal calibrée casse la page en
-   * silence, sans erreur visible côté serveur. On observe d'abord les
-   * violations rapportées, puis on bascule cet en-tête sur
-   * `Content-Security-Policy` une fois la politique stabilisée.
+   * La CSP est **appliquée** depuis le 28/11/2026 (WSEC-03) : elle était en
+   * Report-Only et n'empêchait rien. Son contenu et ses raisons vivent dans
+   * `lib/content-security-policy.ts`, testé.
    */
   async redirects() {
     return legalRedirects();
@@ -44,32 +43,20 @@ const nextConfig: NextConfig = {
     // Report-Only n'observait rien. Absent en local, faute de DSN.
     const reporting = cspReporting(process.env.NEXT_PUBLIC_SENTRY_DSN, process.env.VERCEL_ENV);
 
-    const csp = [
-      "default-src 'self'",
-      // `unsafe-inline` et `unsafe-eval` : requis par le bootstrap de Next.
-      // C'est précisément ce qu'il faut resserrer (via nonce) avant de passer
-      // la CSP en mode bloquant.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com data:",
-      "img-src 'self' data: blob: https:",
-      // Backend Render, Firebase Auth, Cloudinary, Sentry.
-      `connect-src 'self' ${apiConnectSources(process.env.NEXT_PUBLIC_API_URL)} https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io`,
-      // Popup de connexion Google (signInWithPopup).
-      "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-      'upgrade-insecure-requests',
-      ...reporting.directives,
-    ].join('; ');
+    const csp = contentSecurityPolicy({
+      nodeEnv: process.env.NODE_ENV,
+      vercelEnv: process.env.VERCEL_ENV,
+      apiUrl: process.env.NEXT_PUBLIC_API_URL,
+      sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+      firebaseAuthDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+      clarityEnabled: Boolean(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID),
+    });
 
     return [
       {
         source: '/:path*',
         headers: [
-          { key: 'Content-Security-Policy-Report-Only', value: csp },
+          { key: 'Content-Security-Policy', value: csp },
           ...reporting.headers,
           // Empêche le navigateur de réinterpréter le type MIME déclaré.
           { key: 'X-Content-Type-Options', value: 'nosniff' },

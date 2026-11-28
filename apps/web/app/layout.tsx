@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Bricolage_Grotesque, Inter } from 'next/font/google';
 import { Toaster } from 'sonner';
 import { AnalyticsProvider } from '@/components/analytics/analytics-provider';
+import { ConsentBanner } from '@/components/analytics/consent-banner';
 import { Providers } from '@/components/providers';
 import { PushBridge } from '@/components/push/push-bridge';
 import { ScrollToTop } from '@/components/ui/scroll-to-top';
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
             <ScrollToTop />
             <AnalyticsProvider />
+            <ConsentBanner />
             <PushBridge />
             <Toaster
               position="top-center"

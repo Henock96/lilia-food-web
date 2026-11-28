@@ -4,6 +4,7 @@ import { cacheLife } from 'next/cache';
 import { MapPin, Phone, Mail, Instagram, Facebook, MessageCircle } from 'lucide-react';
 import { HOME_CATEGORIES } from '@/lib/home-content';
 import { CONTACT, SOCIAL_LINKS } from '@/lib/site';
+import { ConsentSettingsButton } from '@/components/analytics/consent-banner';
 
 /**
  * Ce composant était marqué `'use client'` uniquement pour porter le
@@ -172,6 +173,7 @@ export async function Footer() {
             {LEGAL.map((l) => (
               <Link key={l.href} href={l.href} className="transition-colors hover:text-cream-100">{l.label}</Link>
             ))}
+            <ConsentSettingsButton className="transition-colors hover:text-cream-100" />
           </div>
           <p>Fait avec ❤️ à Brazzaville · DreesisLab</p>
         </div>

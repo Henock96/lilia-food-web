@@ -8,10 +8,12 @@ import { sanitizeRedirect } from '@/lib/sanitize-redirect';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
 } from 'firebase/auth';
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, passwordProblem } from '@/lib/password-policy';
 import { Eye, EyeOff, Mail, Lock, User, Phone, Camera, X, Gift } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { EMAIL_ALREADY_REGISTERED, googleAuthFailureMessage } from '@/lib/auth-errors';
@@ -79,8 +81,9 @@ export default function InscriptionPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!prenom || !nom || !email || !password) return;
-    if (password.length < 6) {
-      toast.error('Le mot de passe doit contenir au moins 6 caractères');
+    const problem = passwordProblem(password);
+    if (problem) {
+      toast.error(problem);
       return;
     }
 
@@ -96,6 +99,11 @@ export default function InscriptionPage() {
 
       // Mettre à jour le displayName immédiatement
       await updateProfile(user, { displayName: `${prenom} ${nom}` });
+      // WSEC-07 — prouve que l'adresse appartient à la personne. Sans
+      // vérification, n'importe qui pouvait ouvrir un compte au nom d'une
+      // adresse qui n'est pas la sienne. Envoi au mieux : un échec ne doit
+      // pas empêcher l'inscription.
+      void sendEmailVerification(user).catch(() => undefined);
       if (!authenticationCurrent(ticket, user)) return;
 
       // ── Étape 2 : sync en DB (priorité absolue) ───────────────────────────
@@ -141,7 +149,7 @@ export default function InscriptionPage() {
       if (code === 'auth/email-already-in-use') {
         toast.error(EMAIL_ALREADY_REGISTERED);
       } else if (code === 'auth/weak-password') {
-        toast.error('Mot de passe trop faible (min. 6 caractères)');
+        toast.error(`Mot de passe trop faible (${PASSWORD_HINT.toLowerCase()})`);
       } else if (code === 'auth/network-request-failed') {
         toast.error('Erreur réseau. Vérifiez votre connexion.');
       } else {
@@ -371,9 +379,9 @@ export default function InscriptionPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 6 caractères"
+                placeholder={PASSWORD_HINT}
                 required
-                minLength={6}
+                minLength={PASSWORD_MIN_LENGTH}
                 id="signup-password"
                 autoComplete="new-password"
                 className="border-cream-300 text-ink-900 placeholder:text-ink-500 focus:ring-tomato-500/20 focus:border-tomato-500 w-full rounded-xl border bg-white py-3 pr-12 pl-10 text-base transition-all focus:ring-2 focus:outline-none"
