@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingCart, Menu, X } from 'lucide-react';
+import { Heart, ShoppingCart, Menu, X } from 'lucide-react';
 import { useAuthSession } from '@/lib/auth-session';
 import { useCartView } from '@/lib/use-cart-view';
 import { useCartStore } from '@/store/cart';
@@ -14,7 +14,6 @@ import { cn } from '@lilia/utils';
 const navLinks = [
   { href: '/restaurants', label: 'Nos Vendeurs' },
   { href: '/commandes', label: 'Mes commandes' },
-  { href: '/favoris', label: 'Mes Favoris' },
   { href: '/devenir-vendeur', label: 'Devenir vendeur' },
 ];
 
@@ -53,10 +52,10 @@ export function Header() {
             <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl">
               <Image src="/logo.jpg" alt="" width={72} height={72} className="h-full w-full object-cover" />
             </span>
-            {/* Sous 360 px, le nom ne tient pas à côté des actions (la page
+            {/* Sous 400 px, le nom ne tient pas à côté des actions (la page
                 débordait de 45 px à 320 px, UX-01) : seul le logo reste
                 visible, le nom reste lu par les lecteurs d'écran. */}
-            <span className="whitespace-nowrap font-display text-xl font-extrabold tracking-tight text-ink-900 max-[359px]:sr-only">
+            <span className="whitespace-nowrap font-display text-xl font-extrabold tracking-tight text-ink-900 max-[399px]:sr-only">
               Lilia<span className="text-tomato-600"> Food</span>
               {/* Le nom accessible commence par le texte visible (WCAG 2.5.3). */}
               <span className="sr-only">, accueil</span>
@@ -84,6 +83,17 @@ export function Header() {
 
           {/* Actions */}
           <div className="flex items-center gap-1 sm:gap-1.5">
+            <Link
+              href="/favoris"
+              aria-label="Mes favoris"
+              aria-current={pathname === '/favoris' ? 'page' : undefined}
+              className={cn(
+                'grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-tomato-50 hover:text-tomato-700',
+                pathname === '/favoris' ? 'bg-tomato-50 text-tomato-700' : 'text-ink-500',
+              )}
+            >
+              <Heart className={cn('size-5', pathname === '/favoris' && 'fill-current')} aria-hidden />
+            </Link>
             <button
               onClick={toggleCart}
               className="relative flex h-11 w-11 items-center justify-center rounded-full text-ink-500 transition-colors hover:bg-cream-200 hover:text-ink-900"

@@ -11,14 +11,14 @@ function visit(path: string, cookie?: string): Promise<Response> {
 }
 
 describe('proxy : témoin de session', () => {
-  it('page protégée sans témoin : vers la connexion, avec la destination', async () => {
-    const res = await visit('/panier');
+  it.each(['/panier', '/favoris'])('page protégée sans témoin (%s) : vers la connexion, avec la destination', async (path) => {
+    const res = await visit(path);
     expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe('https://www.liliafood.com/connexion?redirect=%2Fpanier');
+    expect(res.headers.get('location')).toBe(`https://www.liliafood.com/connexion?redirect=${encodeURIComponent(path)}`);
   });
 
-  it('page protégée avec témoin : servie, sans toucher au cookie', async () => {
-    const res = await visit('/commandes', '1');
+  it.each(['/commandes', '/favoris'])('page protégée avec témoin (%s) : servie sans toucher au cookie', async (path) => {
+    const res = await visit(path, '1');
     expect(res.headers.get('location')).toBeNull();
     expect(res.headers.get('set-cookie')).toBeNull();
   });

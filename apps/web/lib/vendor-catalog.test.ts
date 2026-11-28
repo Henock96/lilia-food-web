@@ -168,6 +168,13 @@ describe('showcaseView — ce que l’accueil propose après la grille', () => {
 });
 
 describe('parseCatalogueParams / catalogueHref', () => {
+  it('conserve le tri dans les liens et revient à la première page si le tri change', () => {
+    const params = parseCatalogueParams({ tri: 'nom', vendorType: 'RESTAURANT', page: '3' });
+    expect(params.sort).toBe('nom');
+    expect(catalogueHref(params, { page: 2 })).toBe('/restaurants?vendorType=RESTAURANT&tri=nom&page=2');
+    expect(catalogueHref(params, { sort: undefined })).toBe('/restaurants?vendorType=RESTAURANT');
+  });
+
   it('lit les filtres partageables de l’URL', () => {
     expect(
       parseCatalogueParams({ q: ' poulet ', vendorType: 'BAKERY', ouvert: '1', page: '3' }),

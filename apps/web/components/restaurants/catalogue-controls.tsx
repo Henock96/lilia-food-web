@@ -2,12 +2,30 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import {
+  ChefHat,
+  Croissant,
+  Grid2X2,
+  Search,
+  SlidersHorizontal,
+  Store,
+  Utensils,
+  Wine,
+  X,
+} from 'lucide-react';
 import { cn } from '@lilia/utils';
 import { analytics } from '@/lib/analytics';
 import { catalogueHref, type CatalogueParams, type TypeFilter } from '@/lib/vendor-catalog';
 
 const SEARCH_DEBOUNCE_MS = 400;
+
+const TYPE_ICONS = {
+  RESTAURANT: Utensils,
+  HOME_COOK: ChefHat,
+  BAKERY: Croissant,
+  BEVERAGE_SHOP: Wine,
+  GROCERY: Store,
+};
 
 /**
  * Recherche et filtres du catalogue.
@@ -26,11 +44,13 @@ export function CatalogueControls({
   params,
   typeFilters,
   openCount,
+  summary,
 }: {
   params: CatalogueParams;
   typeFilters: TypeFilter[];
   /** `null` : compteur indisponible (le filtre reste utilisable). */
   openCount: number | null;
+  summary: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -71,7 +91,7 @@ export function CatalogueControls({
     return () => clearTimeout(id);
     // `go` lit `params` : ses trois champs filtrants sont listés ci-dessous.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, params.q, params.vendorType, params.openOnly]);
+  }, [text, params.q, params.vendorType, params.openOnly, params.sort]);
 
   function selectType(type: TypeFilter['type'] | null) {
     // Quels univers les visiteurs réclament : l'information la plus utile
@@ -81,75 +101,103 @@ export function CatalogueControls({
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-3" aria-busy={pending}>
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          go({ q: text.trim() }, 'replace');
-        }}
-        className="relative"
-      >
-        <label htmlFor="catalogue-recherche" className="sr-only">
-          Rechercher un vendeur, une spécialité ou un quartier
-        </label>
-        <Search
-          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500"
-          aria-hidden
-        />
-        <input
-          id="catalogue-recherche"
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Un vendeur, une spécialité, un quartier…"
-          className="min-h-12 w-full rounded-xl border border-cream-300 bg-white py-3 pl-11 pr-12 text-base text-ink-900 placeholder:text-ink-500 transition-colors focus:border-tomato-600 focus:outline-none focus:ring-2 focus:ring-tomato-100 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {text && (
-          <button
-            type="button"
-            onClick={() => {
-              setText('');
-              go({ q: '' }, 'replace');
-            }}
-            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-500 transition-colors hover:text-ink-900"
-            aria-label="Effacer la recherche"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        )}
-      </form>
-
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer les vendeurs">
-        <Chip active={params.vendorType === null} onClick={() => selectType(null)}>
-          Tous
-        </Chip>
-        {typeFilters.map((f) => (
-          <Chip key={f.type} active={params.vendorType === f.type} onClick={() => selectType(f.type)}>
-            {f.label}
-            <Count active={params.vendorType === f.type}>{f.count}</Count>
-          </Chip>
-        ))}
-
-        <span aria-hidden className="mx-1 hidden h-6 w-px bg-cream-300 sm:block" />
-
-        <Chip
-          active={params.openOnly}
-          tone="success"
-          onClick={() => go({ openOnly: !params.openOnly })}
+    <div className="flex flex-col gap-5" aria-busy={pending}>
+      <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.6fr)]">
+        <div>
+          <h1 className="font-display text-ink-900 text-3xl font-extrabold tracking-tight sm:text-5xl">
+            Tous les vendeurs à Brazzaville
+          </h1>
+          <p className="text-ink-500 mt-2 text-sm">{summary}</p>
+        </div>
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            go({ q: text.trim() }, 'replace');
+          }}
+          className="relative"
         >
-          <span
+          <label htmlFor="catalogue-recherche" className="sr-only">
+            Rechercher un vendeur, une spécialité ou un quartier
+          </label>
+          <Search
+            className="text-ink-500 pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2"
             aria-hidden
-            className={cn(
-              'h-2 w-2 rounded-full',
-              params.openOnly ? 'bg-white' : 'bg-success',
-            )}
           />
-          Ouverts maintenant
-          {openCount !== null && <Count active={params.openOnly}>{openCount}</Count>}
-        </Chip>
+          <input
+            id="catalogue-recherche"
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Vendeur, spécialité ou quartier…"
+            className="border-ink-100 text-ink-900 placeholder:text-ink-500 focus:border-tomato-600 focus:ring-tomato-100 min-h-12 w-full rounded-xl border bg-white py-3 pr-12 pl-11 text-base transition-colors focus:ring-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {text && (
+            <button
+              type="button"
+              onClick={() => {
+                setText('');
+                go({ q: '' }, 'replace');
+              }}
+              className="text-ink-500 hover:text-ink-900 absolute top-1/2 right-1 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full transition-colors"
+              aria-label="Effacer la recherche"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          )}
+        </form>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Univers des vendeurs"
+        >
+          <Chip active={params.vendorType === null} onClick={() => selectType(null)}>
+            <Grid2X2 className="size-4" aria-hidden /> Tous
+          </Chip>
+          {typeFilters.map((filter) => {
+            const Icon = TYPE_ICONS[filter.type];
+            return (
+              <Chip
+                key={filter.type}
+                active={params.vendorType === filter.type}
+                onClick={() => selectType(filter.type)}
+              >
+                <Icon className="size-4" aria-hidden /> {filter.label}
+              </Chip>
+            );
+          })}
+        </div>
+
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Tri et ouverture"
+        >
+          <label className="border-ink-100 text-ink-700 flex min-h-11 items-center gap-2 rounded-full border bg-white px-3 text-sm">
+            <span>Trier par</span>
+            <select
+              value={params.sort ?? ''}
+              onChange={(event) => go({ sort: event.target.value === 'nom' ? 'nom' : undefined })}
+              className="min-h-10 bg-transparent pr-1 font-semibold"
+            >
+              <option value="">Par défaut</option>
+              <option value="nom">Nom</option>
+            </select>
+          </label>
+          <Chip active={params.openOnly} onClick={() => go({ openOnly: !params.openOnly })}>
+            <SlidersHorizontal className="size-4" aria-hidden /> Ouverts maintenant
+            {openCount !== null && (
+              <span className="text-xs tabular-nums" aria-hidden>
+                {openCount}
+              </span>
+            )}
+          </Chip>
+        </div>
       </div>
 
       <p className="sr-only" aria-live="polite">
@@ -161,12 +209,10 @@ export function CatalogueControls({
 
 function Chip({
   active,
-  tone = 'brand',
   onClick,
   children,
 }: {
   active: boolean;
-  tone?: 'brand' | 'success';
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -176,23 +222,13 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-pill border-[1.5px] px-4 text-sm font-semibold transition-colors',
+        'rounded-pill inline-flex min-h-11 items-center gap-2 border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap transition-colors',
         active
-          ? tone === 'success'
-            ? 'border-success bg-success text-white'
-            : 'border-tomato-600 bg-tomato-600 text-white'
-          : 'border-cream-300 bg-white text-ink-700 hover:border-tomato-600 hover:text-tomato-700',
+          ? 'border-tomato-600 bg-tomato-600 text-white'
+          : 'border-ink-100 text-ink-700 hover:border-tomato-600 hover:text-tomato-700 bg-white',
       )}
     >
       {children}
     </button>
-  );
-}
-
-function Count({ active, children }: { active: boolean; children: React.ReactNode }) {
-  return (
-    <span className={cn('text-xs font-medium', active ? 'text-white' : 'text-ink-500')}>
-      {children}
-    </span>
   );
 }
