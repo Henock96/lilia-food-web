@@ -101,7 +101,7 @@ export default async function RestaurantPage({ params }: PageProps) {
         />
         <RestaurantHero restaurant={restaurant} />
 
-        <div className="grid items-start gap-7 pt-7 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.46fr)] lg:gap-9">
+        <div className="grid items-start gap-7 pt-7 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
           <div className="min-w-0 space-y-8">
             <DailyMenus menus={restaurant.menuDuJour ?? []} restaurantOpen={restaurant.isOpen} />
             <RestaurantMenu restaurant={restaurant} />

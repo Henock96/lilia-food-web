@@ -295,7 +295,7 @@ function ProductItem({ product, restaurantOpen }: { product: Product; restaurant
             badge && 'opacity-60',
           )}
         >
-          <Image src={cover} alt={product.nom} fill sizes="(min-width: 640px) 80px, 64px" className="object-cover" />
+          <Image src={cover} alt={product.nom} fill sizes="(min-width: 640px) 80px, 64px" className="object-contain object-center p-0.5" />
         </Link>
       ) : (
         <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-cream-100 sm:size-20">
