@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { destinationAfterAuth } from './post-auth-destination';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { destinationAfterAuth, navigateAfterAuth } from './post-auth-destination';
 
 describe('destinationAfterAuth', () => {
   it('visiteur avec un panier, arrivé sans destination : reprend au panier', () => {
@@ -20,5 +20,16 @@ describe('destinationAfterAuth', () => {
   it('une destination hors du site reste refusée', () => {
     expect(destinationAfterAuth('https://evil.com', 0)).toBe('/restaurants');
     expect(destinationAfterAuth('//evil.com', 2)).toBe('/restaurants');
+  });
+});
+
+describe('navigateAfterAuth', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('ouvre les favoris avec une nouvelle navigation, même avec un panier invité', () => {
+    const replace = vi.fn();
+    vi.stubGlobal('window', { location: { replace } });
+    navigateAfterAuth(destinationAfterAuth('/favoris', 2));
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/favoris');
   });
 });

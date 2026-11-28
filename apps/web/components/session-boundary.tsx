@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import { getBrowserSession, sessionIsReady, useAuthSession } from '@/lib/auth-session';
 
 export function SessionBoundary({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const state = useAuthSession();
   if (sessionIsReady(state)) return children;
   if (state.isLoading) return <p role="status" className="p-8 text-center">Vérification de votre session…</p>;
@@ -15,7 +17,7 @@ export function SessionBoundary({ children }: { children: React.ReactNode }) {
         <button className="mt-4 underline" onClick={() => void getBrowserSession().acceptUser(auth.currentUser)}>
           Réessayer
         </button>
-      ) : <Link href="/connexion" className="mt-4 inline-block underline">Se connecter</Link>}
+      ) : <Link href={`/connexion?redirect=${encodeURIComponent(pathname)}`} className="mt-4 inline-block underline">Se connecter</Link>}
     </div>
   );
 }
