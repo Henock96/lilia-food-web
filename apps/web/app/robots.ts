@@ -22,6 +22,8 @@ export default function robots(): MetadataRoute.Robots {
           '/commandes',
           '/profil',
           '/favoris',
+          // Réclamations : espace personnel, comme les commandes (WSEC-17).
+          '/demandes',
           '/connexion',
           '/inscription',
           '/api/',

@@ -63,10 +63,34 @@ describe('session-bound HTTP', () => {
     expect(s.credential.refresh).toHaveBeenCalledTimes(1);
     expect(new Headers(fetch.mock.calls[1][1].headers).get('Authorization')).toBe('Bearer fresh-token');
   });
-  it('does not replay a write after 401', async () => {
+  // WSEC-15: a backend 401 is raised before any side effect, so the rejected
+  // write never ran. Retried once with a fresh token instead of logging out.
+  it('replays a write once after 401 with a refreshed token', async () => {
+    const s = session();
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(response(401, { message: 'Expired' }))
+      .mockResolvedValueOnce(response(200, { data: { id: 'o-1' } }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(apiClient('/orders', { token: s.credential, method: 'POST', body: '{}' })).resolves.toEqual({ id: 'o-1' });
+    expect(fetch).toHaveBeenCalledTimes(2); expect(s.credential.refresh).toHaveBeenCalledTimes(1); expect(s.credential.onAuthError).not.toHaveBeenCalled();
+    expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).get('Authorization')).toMatch(/^Bearer /);
+  });
+  it('closes the session when the replayed write is still 401', async () => {
     const s = session(); const fetch = vi.fn(async () => response(401, { message: 'Expired' })); vi.stubGlobal('fetch', fetch);
     await expect(apiClient('/orders', { token: s.credential, method: 'POST', body: '{}' })).rejects.toBeInstanceOf(ApiError);
-    expect(fetch).toHaveBeenCalledTimes(1); expect(s.credential.refresh).not.toHaveBeenCalled(); expect(s.credential.onAuthError).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2); expect(s.credential.onAuthError).toHaveBeenCalledTimes(1);
+  });
+  // WSEC-08: Next decodes `[id]`, so `x%2F..%2Fother` reached the API path.
+  it.each(['/orders/x/../users/me', '/orders/x/%2e%2e/users/me', '/orders/..', '/orders/x\\..\\y', '/orders/./x'])(
+    'refuses the traversing path %s before sending', async (path) => {
+      const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+      await expect(apiClient(path, {})).rejects.toMatchObject({ status: 404, code: 'INVALID_PATH' });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+  it('keeps ordinary paths and query strings', async () => {
+    const fetch = vi.fn(async () => response(200, { data: [] })); vi.stubGlobal('fetch', fetch);
+    await expect(apiClient('/orders/my?page=1&limit=20&q=a..b', {})).resolves.toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
   it.each(['ACCOUNT_REVOKED', 'ACCOUNT_NOT_SYNCED'])('reports %s without retry', async (code) => {
     const s = session(); const fetch = vi.fn(async () => response(403, { message: code, error: { code } })); vi.stubGlobal('fetch', fetch);

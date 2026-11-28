@@ -217,8 +217,44 @@ export async function apiClientRaw<T>(path: string, options: FetchOptions = {}):
   return json;
 }
 
-/** Fetch with session fencing; only read requests may retry after token refresh. */
+/**
+ * Segment `.` ou `..` dans le chemin, y compris encodé (`%2e`), ou antislash.
+ * L'analyseur d'URL du navigateur et de Node résout ces trois formes avant
+ * d'envoyer la requête.
+ */
+const PATH_TRAVERSAL = /(^|\/)(\.|%2e){1,2}(\/|$)|\\/i;
+
+/**
+ * WSEC-08 (audit du 28/11/2026) — traversée de chemin côté client.
+ *
+ * Next décode les segments dynamiques : `/commandes/x%2F..%2Fautre` donne
+ * l'identifiant `x/../autre`, interpolé tel quel dans `/orders/${id}`. Le
+ * navigateur envoyait alors, **avec le jeton du client**, une requête vers une
+ * autre route de l'API, choisie par l'auteur du lien (constaté en production
+ * sur `/restaurants/zzz%2F..%2F<id>`).
+ *
+ * Contrôlé ici, par où passent tous les appels, plutôt qu'à chacune des
+ * quelque cinquante interpolations : un hook ajouté demain est couvert sans
+ * qu'on y pense. Le refus prend la forme d'un 404 — pour l'interface, un
+ * identifiant qui ne désigne rien n'est pas une panne.
+ */
+export function assertSafeApiPath(url: string): void {
+  const path = url.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '').split(/[?#]/, 1)[0] ?? '';
+  if (PATH_TRAVERSAL.test(path)) {
+    throw new ApiError(404, 'Ressource introuvable.', 'INVALID_PATH');
+  }
+}
+
+/**
+ * Fetch with session fencing. A 401 is retried once with a refreshed token.
+ *
+ * Writes included (WSEC-15, audit du 28/11/2026): every 401 the backend emits
+ * is raised before any side effect (auth guards, UID check at the top of a
+ * service), so the rejected write never ran. Without the retry, a « Commander »
+ * or « Payer » clicked with a token expired during sleep logged the client out.
+ */
 export async function sessionFetch(url: string, token: AuthCredential | null | undefined, options: RequestInit = {}): Promise<Response> {
+  assertSafeApiPath(url);
   assertCurrentSession(token);
   const credential = token && typeof token !== 'string' ? token : undefined;
   const sentToken = credential?.getToken();
@@ -248,8 +284,7 @@ export async function sessionFetch(url: string, token: AuthCredential | null | u
   let error = await toApiError(response);
   assertCurrentSession(token);
   const authCode = error.code === 'ACCOUNT_REVOKED' || error.code === 'ACCOUNT_NOT_SYNCED';
-  const read = ['GET', 'HEAD'].includes((options.method ?? 'GET').toUpperCase());
-  if (error.status === 401 && !authCode && read) {
+  if (error.status === 401 && !authCode) {
     let refreshed: string;
     try {
       // A delayed 401 may belong to the token another request already replaced.

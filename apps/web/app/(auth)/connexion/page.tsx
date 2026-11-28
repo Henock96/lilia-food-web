@@ -18,6 +18,7 @@ import { sanitizeRedirect } from '@/lib/sanitize-redirect';
 import { destinationAfterAuth } from '@/lib/post-auth-destination';
 import { readGuestCart } from '@/lib/guest-cart';
 import { useDialogFocus } from '@/lib/dialog-focus';
+import { RESET_PASSWORD_SENT } from '@/lib/password-policy';
 import { toast } from 'sonner';
 
 function ConnexionForm() {
@@ -99,14 +100,22 @@ function ConnexionForm() {
     try {
       await sendPasswordResetEmail(auth, resetEmail);
       if (!sessionCurrent()) return;
-      toast.success('Email de réinitialisation envoyé !');
+      toast.success(RESET_PASSWORD_SENT);
       setShowReset(false);
       setResetEmail('');
     } catch (err: unknown) {
       if (!sessionCurrent()) return;
       const code = (err as { code?: string }).code;
+      // WSEC-09 — même réponse qu'un envoi réussi : dire « aucun compte »
+      // permettait de tester, adresse après adresse, qui est client.
       if (code === 'auth/user-not-found') {
-        toast.error('Aucun compte associé à cet email');
+        toast.success(RESET_PASSWORD_SENT);
+        setShowReset(false);
+        setResetEmail('');
+      } else if (code === 'auth/invalid-email') {
+        toast.error('Adresse e-mail invalide.');
+      } else if (code === 'auth/too-many-requests') {
+        toast.error('Trop de demandes. Réessayez dans quelques minutes.');
       } else {
         toast.error("Erreur lors de l'envoi. Réessayez.");
       }

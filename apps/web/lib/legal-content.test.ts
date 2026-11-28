@@ -37,4 +37,23 @@ describe.each(SERVED)('%s', (file) => {
   it.each([/valider (avec|par) un avocat/i, /Document généré/i])('ne publie pas de note de travail (%s)', (pattern) => {
     expect(text).not.toMatch(pattern);
   });
+
+  // WSEC-05 (audit du 28/11/2026) : la politique citait un domaine qui n'est
+  // pas le nôtre et un écran « Profil > Confidentialité » qui n'existe pas.
+  it.each([/lilia-food\.cg/i, /Profil > Confidentialité/])('ne renvoie pas vers une adresse ou un écran inexistant (%s)', (pattern) => {
+    expect(text).not.toMatch(pattern);
+  });
+});
+
+describe('politique de confidentialité ↔ site', () => {
+  const policy = read('politique-de-confidentialite.md');
+
+  it('décrit le consentement réellement servi : refus par défaut et « Gérer les cookies »', () => {
+    expect(policy).toMatch(/refusée par défaut/);
+    expect(policy).toContain('Gérer les cookies');
+  });
+
+  it('nomme l’outil de mesure chargé par le site', () => {
+    expect(policy).toContain('Google Analytics');
+  });
 });

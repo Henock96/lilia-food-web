@@ -170,6 +170,26 @@ describe('unicité métier persistante', () => {
     expect(registry.claim('k')).toBe(true);
     expect(registry.claim('k')).toBe(true);
   });
+
+  // WSEC-16 — le registre survit à la déconnexion : il ne doit pas laisser
+  // lire au client suivant les identifiants de commande du précédent.
+  it('ne stocke que des empreintes, jamais un identifiant de commande ou de paiement', () => {
+    const local = memoryStore();
+    const registry = new OnceRegistry(local);
+    registry.claim('payment_success:cmpay123secret');
+    const stored = [...local.data.values()].join('');
+    expect(stored).not.toContain('cmpay123secret');
+    expect(registry.claim('payment_success:cmpay123secret')).toBe(false);
+  });
+
+  it('reconnaît les clés en clair écrites avant le hachage : aucun paiement recompté', () => {
+    const local = memoryStore();
+    local.setItem('lilia-analytics-once', JSON.stringify(['payment_success:old1']));
+    const registry = new OnceRegistry(local);
+    expect(registry.claim('payment_success:old1')).toBe(false);
+    expect(registry.claim('payment_success:new2')).toBe(true);
+    expect(local.data.get('lilia-analytics-once')).not.toContain('old1');
+  });
 });
 
 describe('cas d\'erreur du parcours de paiement', () => {

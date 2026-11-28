@@ -1279,7 +1279,10 @@ export interface Order {
    */
   review?: OrderReviewVerdict;
   orderFlow?: 'PAY_FIRST' | 'ACCEPT_FIRST';
+  /** ACCEPT_FIRST — fin de la fenêtre de paiement, posée à l'acceptation. */
   paymentDueAt?: string | null;
+  /** ACCEPT_FIRST — au-delà, une demande sans réponse du vendeur est annulée. */
+  requestExpiresAt?: string | null;
   restaurantId: string;
   restaurant?: Restaurant;
   userId: string;

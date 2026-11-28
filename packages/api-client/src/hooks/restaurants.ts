@@ -41,6 +41,30 @@ export function useRestaurant(id: string) {
   });
 }
 
+/**
+ * Fiche d'un vendeur **pour l'éditer** (ADMIN ou propriétaire).
+ *
+ * `GET /restaurants/:id` est la vue publique : depuis le 28/11/2026, elle
+ * masque l'adresse, le GPS et le téléphone des cuisines maison (WSEC-04). Un
+ * formulaire de réglages alimenté par elle réenregistrerait la valeur masquée.
+ * `GET /vendors/:id/preview` sert la ligne complète à ses seuls ayants droit.
+ *
+ * La clé prolonge `restaurantKeys.detail(id)` : les invalidations existantes
+ * (mise à jour, horaires, photos) la rafraîchissent aussi.
+ */
+export function useEditableRestaurant(token: AuthCredential | null, id: string) {
+  return useQuery({
+    queryKey: [...restaurantKeys.detail(id), 'editable'] as const,
+    queryFn: async ({ signal }: { signal?: AbortSignal } = {}) =>
+      (await apiClient<{ vendor: Restaurant }>(`/vendors/${encodeURIComponent(id)}/preview`, {
+        signal,
+        token,
+      })).vendor,
+    enabled: !!token && !!id,
+    staleTime: 0,
+  });
+}
+
 export function useRestaurantReviews(restaurantId: string) {
   return useQuery({
     queryKey: restaurantKeys.reviews(restaurantId),

@@ -12,6 +12,7 @@ import {
   type AnalyticsEvent,
 } from '@/lib/analytics';
 import { useAuthSession } from '@/lib/auth-session';
+import { useAnalyticsConsent } from './consent-banner';
 
 /**
  * Charge les outils de mesure et alimente les événements transverses.
@@ -39,6 +40,10 @@ import { useAuthSession } from '@/lib/auth-session';
 export function AnalyticsProvider() {
   const pathname = usePathname();
   const userId = useAuthSession().user?.id ?? null;
+  // WSEC-05 — aucun script de mesure tiers sans accord (`lib/consent.ts`).
+  // Avant l'accord, `gtag` n'existe pas : les envois de `analytics.track` ne
+  // partent nulle part, sans condition à écrire chez les appelants.
+  const granted = useAnalyticsConsent() === 'granted';
 
   // ── page_view ──────────────────────────────────────────────────────────────
   //
@@ -62,7 +67,7 @@ export function AnalyticsProvider() {
   // précédent.
   useEffect(() => {
     analytics.identify(userId);
-  }, [userId]);
+  }, [userId, granted]);
 
   // ── CTA du site vitrine ────────────────────────────────────────────────────
   //
@@ -85,7 +90,7 @@ export function AnalyticsProvider() {
 
   return (
     <>
-      {ga4Enabled && (
+      {ga4Enabled && granted && (
         <>
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
@@ -105,7 +110,7 @@ export function AnalyticsProvider() {
         </>
       )}
 
-      {clarityEnabled && (
+      {clarityEnabled && granted && (
         <Script id="clarity-init" strategy="afterInteractive">
           {`
             (function(c,l,a,r,i,t,y){

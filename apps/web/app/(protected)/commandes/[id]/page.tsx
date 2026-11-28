@@ -23,11 +23,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { pickupStatusLabel, timelineSteps } from '@/lib/pickup-view';
 import { toast } from 'sonner';
 import {
+  acceptFirstDeadline,
   canClientCancel,
   cancellationNotice,
   readyAtLabel,
   timelinePosition,
 } from '@/lib/order-status-view';
+import { AcceptFirstDeadline, useNow } from '@/components/orders/accept-first-deadline';
 
 const STEP_ICONS: Partial<Record<OrderStatus, React.ElementType>> = {
   DEMANDE_ENVOYEE: Clock,
@@ -49,6 +51,8 @@ function CommandeDetailInner({ params }: { params: Promise<{ id: string }> }) {
   const reorder = useReorder(token);
   const downloadReceipt = useDownloadReceipt(token);
   const router = useRouter();
+  // Avant tout retour anticipé : c'est un hook.
+  const now = useNow();
   const [reorderResult, setReorderResult] = useState<ReorderResult | null>(null);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
 
@@ -121,6 +125,9 @@ function CommandeDetailInner({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const isCancelled = order.status === 'ANNULER';
+  // WFUN-01 — fenêtre ACCEPT_FIRST close : le serveur refuserait le paiement
+  // (`PAYMENT_WINDOW_CLOSED`), on cesse de le proposer sans attendre le cron.
+  const paymentWindowClosed = acceptFirstDeadline(order, now)?.kind === 'expired';
   // Le serveur publie les gestes permis (F3-01, règle R1).
   const canCancel = !isError && !isPaused && canClientCancel(order);
   // Reçu disponible une fois la commande payée (PAYER et au-delà, hors annulée).
@@ -250,6 +257,7 @@ function CommandeDetailInner({ params }: { params: Promise<{ id: string }> }) {
           Le restaurant a accepté votre commande. Le paiement doit être confirmé avant sa préparation.
         </div>
       )}
+      <AcceptFirstDeadline order={order} />
 
       {/* Paiement — placé au-dessus du détail : sur une commande EN_ATTENTE,
           c'est la seule action qui compte et elle doit être visible sans
@@ -257,7 +265,7 @@ function CommandeDetailInner({ params }: { params: Promise<{ id: string }> }) {
       <PaymentPanel
         orderId={order.id}
         orderStatus={order.status}
-        paymentAllowed={!isError && !isPaused && order.paymentAllowed}
+        paymentAllowed={!isError && !isPaused && order.paymentAllowed && !paymentWindowClosed}
         orderTotal={order.total}
         orderMethod={order.paymentMethod}
         contactPhone={order.contactPhone}

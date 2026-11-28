@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  useMyRestaurant, useRestaurants, useRestaurant,
+  useMyRestaurant, useRestaurants, useEditableRestaurant,
   useUpdateRestaurant, useSetOperatingHours,
   type OperatingHourInput,
 } from '@lilia/api-client';
@@ -208,7 +208,9 @@ export default function MonRestaurantPage() {
   if (isAdmin && !selectedId && allRestaurants.length > 0) {
     setSelectedId((allRestaurants[0] as Restaurant).id);
   }
-  const adminQuery = useRestaurant(isAdmin ? selectedId : '');
+  // Lecture d'édition, pas la vue publique : celle-ci masque l'adresse d'une
+  // cuisine maison, que le formulaire réenregistrerait (WSEC-04).
+  const adminQuery = useEditableRestaurant(isAdmin ? token : null, isAdmin ? selectedId : '');
 
   const restaurant = (isAdmin ? adminQuery.data : mineQuery.data) as Restaurant | undefined;
   const isLoading = isAdmin ? adminQuery.isLoading : mineQuery.isLoading;

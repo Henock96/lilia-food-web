@@ -61,6 +61,30 @@ export class RepeatGuard {
   }
 }
 
+/**
+ * Forme stockée d'une clé (WSEC-16, audit du 28/11/2026) : une empreinte, pas
+ * la clé.
+ *
+ * Le registre survit à la déconnexion — c'est son rôle : un paiement revu par
+ * le même client ne doit pas être recompté. Mais en clair, il laissait lire au
+ * suivant, sur un poste partagé, les identifiants de commande et de paiement
+ * du précédent. On ne stocke donc qu'une empreinte FNV-1a : suffisante pour
+ * reconnaître une clé déjà vue, sans permettre de la relire.
+ *
+ * Les clés en clair écrites avant ce changement (elles contiennent `:`) sont
+ * converties à la lecture, et réécrites hachées au prochain envoi : aucun
+ * paiement déjà compté ne l'est une seconde fois.
+ */
+export function storedKey(key: string): string {
+  if (/^h[0-9a-f]{8}$/.test(key)) return key;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `h${(hash >>> 0).toString(16).padStart(8, '0')}`;
+}
+
 /** Abstraction minimale du stockage — `localStorage` en navigateur, une Map en test. */
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -94,8 +118,9 @@ export class OnceRegistry {
   claim(key: string): boolean {
     if (!this.store) return true;
     const keys = this.read();
-    if (keys.includes(key)) return false;
-    keys.push(key);
+    const hashed = storedKey(key);
+    if (keys.includes(hashed)) return false;
+    keys.push(hashed);
     this.write(keys.slice(-this.maxKeys));
     return true;
   }
@@ -105,7 +130,9 @@ export class OnceRegistry {
       const raw = this.store!.getItem(OnceRegistry.STORAGE_KEY);
       if (!raw) return [];
       const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((k) => typeof k === 'string') : [];
+      return Array.isArray(parsed)
+        ? parsed.filter((k): k is string => typeof k === 'string').map(storedKey)
+        : [];
     } catch {
       return [];
     }

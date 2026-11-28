@@ -12,10 +12,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((state) => state.user);
 
   // Contexte Sentry : suit l'utilisateur du store (login/logout depuis n'importe où).
+  // Identifiant interne seulement (WSEC-10) : l'e-mail partait à chaque
+  // erreur alors que `sendDefaultPii` est coupé. L'id suffit à retrouver le
+  // compte depuis l'administration.
   useEffect(() => {
-    Sentry.setUser(
-      user ? { id: user.id, email: user.email, role: user.role } : null,
-    );
+    Sentry.setUser(user ? { id: user.id, role: user.role } : null);
   }, [user]);
 
   useEffect(() => {
