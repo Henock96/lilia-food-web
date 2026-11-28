@@ -263,42 +263,21 @@ function CommandeDetailInner({ params }: { params: Promise<{ id: string }> }) {
                   Le restaurant a accepté votre commande. Le paiement doit être confirmé avant sa
                   préparation.
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {order.status === 'DEMANDE_ENVOYEE' && (
-        <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 mb-4 text-sm text-amber-800">
-          Votre demande a été envoyée au restaurant. Vous pourrez payer après son acceptation.
-        </div>
-      )}
-      {order.orderFlow === 'ACCEPT_FIRST' && order.status === 'EN_ATTENTE' && order.acceptedAt && (
-        <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 mb-4 text-sm text-emerald-800">
-          Le restaurant a accepté votre commande. Le paiement doit être confirmé avant sa préparation.
-        </div>
-      )}
-      <AcceptFirstDeadline order={order} />
+              )}
+            <AcceptFirstDeadline order={order} />
 
             {/* Paiement — placé au-dessus du détail : sur une commande EN_ATTENTE,
           c'est la seule action qui compte et elle doit être visible sans
           défiler. Le panneau se retire de lui-même quand il n'a rien à dire. */}
-      <PaymentPanel
-        orderId={order.id}
-        orderStatus={order.status}
-        paymentAllowed={!isError && !isPaused && order.paymentAllowed && !paymentWindowClosed}
-        orderTotal={order.total}
-        orderMethod={order.paymentMethod}
-        contactPhone={order.contactPhone}
-        token={token}
-      />
-
-      {order.status === 'ECHEC_LIVRAISON' && (
-        <div role="status" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 mb-4 text-sm text-rose-800">
-          La livraison n’a pas pu être effectuée. Consultez le détail de votre commande ou contactez le support.
-        </div>
-      )}
+            <PaymentPanel
+              orderId={order.id}
+              orderStatus={order.status}
+              paymentAllowed={!isError && !isPaused && order.paymentAllowed && !paymentWindowClosed}
+              orderTotal={order.total}
+              orderMethod={order.paymentMethod}
+              contactPhone={order.contactPhone}
+              token={token}
+            />
 
             {/* Timeline des statuts */}
             {currentStepIndex >= 0 && (
