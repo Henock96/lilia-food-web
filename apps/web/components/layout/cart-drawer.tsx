@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { cloudinaryLoader } from '@/lib/cloudinary-image';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -131,6 +132,7 @@ export function CartDrawer() {
                           <Image
                             src={item.product.imageUrl}
                             alt={item.product.nom}
+                            loader={cloudinaryLoader}
                             width={48}
                             height={48}
                             className="w-12 h-12 rounded-xl object-cover flex-shrink-0"
