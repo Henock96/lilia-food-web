@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { adminContentSecurityPolicy, generateNonce } from './lib/content-security-policy';
 
 // Toutes les routes sont protégées sauf l'authentification. La présence du
 // cookie `firebase-token` (HttpOnly, posé par /api/auth/session) est vérifiée
@@ -20,7 +21,23 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  // ADM-07 — CSP appliquée, à nonce tiré par requête (voir
+  // `lib/content-security-policy.ts`). Next lit la politique dans les en-têtes
+  // de la REQUÊTE pour marquer ses propres scripts du nonce : elle doit donc
+  // être posée des deux côtés.
+  const csp = adminContentSecurityPolicy({
+    nonce: generateNonce(),
+    nodeEnv: process.env.NODE_ENV,
+    vercelEnv: process.env.VERCEL_ENV,
+    apiUrl: process.env.NEXT_PUBLIC_API_URL,
+    sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('Content-Security-Policy', csp);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('Content-Security-Policy', csp);
+  return response;
 }
 
 // Next.js 16 lit proxy.ts — on réexporte sous le nom middleware pour compatibilité

@@ -1,7 +1,6 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type { User } from '@lilia/types';
 
 interface AuthState {
@@ -14,21 +13,17 @@ interface AuthState {
   signOut: () => void;
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      user: null,
-      token: null,
-      isLoading: true,
-      setUser: (user) => set({ user }),
-      setToken: (token) => set({ token }),
-      setLoading: (isLoading) => set({ isLoading }),
-      signOut: () => set({ user: null, token: null }),
-    }),
-    {
-      name: 'lilia-admin-auth',
-      partialize: (state) => ({ user: state.user }),
-      skipHydration: true,
-    },
-  ),
-);
+/**
+ * En mémoire seulement (ADM-09, audit admin du 29/11/2026) : le profil n'est
+ * plus persisté dans le navigateur. `AuthProvider` le relit sur `GET /users/me`
+ * quand la session Firebase est restaurée — voir `lib/session-profile.ts`.
+ */
+export const useAuthStore = create<AuthState>()((set) => ({
+  user: null,
+  token: null,
+  isLoading: true,
+  setUser: (user) => set({ user }),
+  setToken: (token) => set({ token }),
+  setLoading: (isLoading) => set({ isLoading }),
+  signOut: () => set({ user: null, token: null }),
+}));

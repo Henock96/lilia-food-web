@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Toaster } from 'sonner';
 import { Providers } from '@/components/providers';
@@ -22,7 +23,11 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // ADM-07 — la CSP repose sur un nonce tiré par `proxy.ts` à chaque requête ;
+  // Next ne l'appose qu'au rendu dynamique. Une page prérendue au build
+  // servirait des scripts sans nonce, bloqués par la politique : écran blanc.
+  await connection();
   return (
     <html lang="fr" suppressHydrationWarning>
       <body>

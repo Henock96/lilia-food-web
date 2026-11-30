@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import path from 'path';
-import { apiConnectSources, cspReporting } from './lib/csp-report';
+import { cspReporting } from './lib/csp-report';
 
 
 const nextConfig: NextConfig = {
@@ -70,39 +70,19 @@ const nextConfig: NextConfig = {
    * `noindex` est déjà posé en métadonnée ; `X-Robots-Tag` le double au
    * niveau HTTP, y compris sur les réponses non-HTML.
    *
-   * La CSP est en **Report-Only** : bloquante d'emblée, une politique mal
-   * calibrée casse l'interface en silence. À basculer après observation.
+   * La CSP n'est plus servie ici (ADM-07) : appliquée, elle repose sur un
+   * nonce tiré à chaque requête, donc posée par `proxy.ts`
+   * (`lib/content-security-policy.ts`). Reste ici le groupe de rapports
+   * qu'elle référence (`report-to`).
    */
   async headers() {
-    // Rapports envoyés à Sentry (L0-10) : sans destination, le mode
-    // Report-Only n'observait rien. Absent en local, faute de DSN.
+    // Rapports envoyés à Sentry (L0-10). Absent en local, faute de DSN.
     const reporting = cspReporting(process.env.NEXT_PUBLIC_SENTRY_DSN, process.env.VERCEL_ENV);
-
-    const csp = [
-      "default-src 'self'",
-      // Requis par le bootstrap de Next — à resserrer via nonce avant de
-      // passer la CSP en mode bloquant.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-      "style-src 'self' 'unsafe-inline'",
-      "font-src 'self' data:",
-      // `images.unoptimized` : les URLs d'images sont saisies librement par
-      // les vendeurs, elles peuvent pointer sur n'importe quel hôte HTTPS.
-      "img-src 'self' data: blob: https:",
-      `connect-src 'self' ${apiConnectSources(process.env.NEXT_PUBLIC_API_URL)} https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io`,
-      "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-      'upgrade-insecure-requests',
-      ...reporting.directives,
-    ].join('; ');
 
     return [
       {
         source: '/:path*',
         headers: [
-          { key: 'Content-Security-Policy-Report-Only', value: csp },
           ...reporting.headers,
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },

@@ -6,6 +6,7 @@ import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
 import { clearSessionCookie } from '@/lib/session';
 import { releaseBrowserPush } from '@/lib/push-loader';
+import { revokeServerSession } from '@/lib/session-profile';
 import { useAuthStore } from '@/store/auth';
 import {
   useDashboardOverview,
@@ -163,6 +164,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     try {
       // Notifications push : voir `user-menu.tsx`.
       await releaseBrowserPush(token);
+      // ADM-08 — révocation des jetons côté serveur, voir `user-menu.tsx`.
+      await revokeServerSession(token);
       await signOut(getFirebaseAuth());
       clearStore();
       await clearSessionCookie();
