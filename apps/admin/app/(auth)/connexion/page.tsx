@@ -225,7 +225,7 @@ export default function ConnexionPage() {
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary-500 mb-4 shadow-lg shadow-primary-500/20">
           <span className="text-white text-2xl font-bold">L</span>
         </div>
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Lilia Admin</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Lilia Food Admin</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Connectez-vous à votre espace</p>
       </div>
 

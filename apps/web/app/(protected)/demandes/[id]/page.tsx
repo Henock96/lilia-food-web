@@ -3,6 +3,7 @@
 import { use, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { cloudinaryLoader } from '@/lib/cloudinary-image';
 import { ArrowLeft, Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useClaim, usePostClaimMessage } from '@lilia/api-client';
@@ -81,6 +82,7 @@ export default function DemandePage({ params }: { params: Promise<{ id: string }
                   key={url}
                   src={url}
                   alt="Photo jointe"
+                  loader={cloudinaryLoader}
                   width={80}
                   height={80}
                   className="h-20 w-20 rounded-lg object-cover"
