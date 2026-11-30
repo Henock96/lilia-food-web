@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { cloudinaryLoader } from '@/lib/cloudinary-image';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -126,6 +127,7 @@ export function Header() {
                   <Image
                     src={user?.imageUrl ?? firebasePhotoUrl!}
                     alt={user?.nom ?? firebaseDisplayName ?? ''}
+                    loader={cloudinaryLoader}
                     width={28}
                     height={28}
                     className="h-7 w-7 rounded-full object-cover"

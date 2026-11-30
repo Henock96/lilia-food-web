@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { cloudinaryLoader } from '@/lib/cloudinary-image';
 import { useAuthSession, useSessionGuard } from '@/lib/auth-session';
 import {
   useProfile,
@@ -268,6 +269,7 @@ export default function ProfilPage() {
                 <Image
                   src={user.imageUrl}
                   alt={user.nom ?? ''}
+                  loader={cloudinaryLoader}
                   width={80}
                   height={80}
                   className="size-16 rounded-2xl object-cover sm:size-20"

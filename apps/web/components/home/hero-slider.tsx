@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { cloudinaryLoader } from '@/lib/cloudinary-image';
 import Link from 'next/link';
 import { useReducedMotion } from 'framer-motion';
 import { Bike, MapPin, Pause, Play, Search, Smartphone } from 'lucide-react';
@@ -232,6 +233,7 @@ export function HeroSlider({
                   src={s.imageUrl}
                   alt=""
                   fill
+                  loader={cloudinaryLoader}
                   // Image LCP de l'accueil. `priority` (déprécié en Next 16) ne
                   // posait pas `fetchpriority` : elle partait en priorité basse,
                   // derrière les scripts, et son préchargement arrivait au milieu
