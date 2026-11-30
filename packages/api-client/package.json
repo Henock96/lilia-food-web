@@ -15,6 +15,7 @@
     "test": "vitest run --config vitest.config.mts"
   },
   "devDependencies": {
-    "vitest": "^4.1.11"
+    "vite": "^8.2.4",
+    "vitest": "^4.1.12"
   }
 }

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { getFirebaseAuth } from '@/lib/firebase';
 import { clearSessionCookie } from '@/lib/session';
 import { releaseBrowserPush } from '@/lib/push-loader';
+import { revokeServerSession } from '@/lib/session-profile';
 import { useAuthStore } from '@/store/auth';
 
 /**
@@ -61,6 +62,10 @@ export function UserMenu() {
       // Avant tout : désinscrire ce navigateur des notifications push, tant
       // que le jeton est valable — sinon le compte suivant les recevrait.
       await releaseBrowserPush(useAuthStore.getState().token);
+      // ADM-08 — puis révoquer la session côté serveur, toujours avec le
+      // jeton encore valable : pour un ADMIN, un jeton intercepté cesse
+      // d'ouvrir `/admin/*` au lieu de rester valable jusqu'à 1 h.
+      await revokeServerSession(useAuthStore.getState().token);
       await signOut(getFirebaseAuth());
       clearStore();
       await clearSessionCookie();
