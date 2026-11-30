@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { cloudinaryLoader } from '@/lib/cloudinary-image';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -564,6 +565,7 @@ export default function PanierPage() {
                       <Image
                         src={item.product.imageUrl}
                         alt={item.product.nom}
+                        loader={cloudinaryLoader}
                         width={64}
                         height={64}
                         className="size-11 shrink-0 rounded-xl object-cover sm:size-16"

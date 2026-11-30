@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { cloudinaryLoader } from '@/lib/cloudinary-image';
 import { CalendarClock, Plus, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import type { MenuDuJour } from '@lilia/types';
@@ -123,6 +124,7 @@ function MenuCard({
             src={cover}
             alt={menu.nom}
             fill
+            loader={cloudinaryLoader}
             sizes="96px"
             className={`object-contain object-center p-0.5 ${isOutOfStock ? 'opacity-60' : ''}`}
           />
