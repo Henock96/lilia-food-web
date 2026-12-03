@@ -280,15 +280,15 @@ export default function PanierPage() {
     phoneValid: phoneIsValid,
     quoteReady,
   });
-  const checkoutButtonContent = checkoutLoading ? (
+  const checkoutButtonContent = (
     <>
-      <span className="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden />
-      Commande en cours…
-    </>
-  ) : (
-    <>
-      <ShoppingBag className="size-4 shrink-0" aria-hidden />
-      Commander
+      {checkoutLoading ? (
+        <span className="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden />
+      ) : (
+        <ShoppingBag className="size-4 shrink-0" aria-hidden />
+      )}
+      {/* Une traduction du texte doit laisser un élément stable à côté de l’icône. */}
+      <span>{checkoutLoading ? 'Commande en cours…' : 'Commander'}</span>
     </>
   );
 
